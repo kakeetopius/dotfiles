@@ -1,4 +1,5 @@
 README.md
+Dev/pc-setup/
 {{- if ne .chezmoi.hostname "pius-pc" }}
 .ssh
 {{- end }}
