@@ -49,7 +49,7 @@
 
 - name: Getting age encryption key from the credential manager.
   ansible.builtin.command:
-    cmd: "{{ cman_path }} get -t key -q -f key age-key --no-clipboard --passwd-file {{ cman_config }}/passwd --db-file {{ ansible_facts['user_dir'] }}/.cman.db"
+    cmd: "{{ cman_path }} key get -q -f key age-key --no-clipboard --passwd-file {{ cman_config }}/passwd --db-file {{ ansible_facts['user_dir'] }}/.cman.db"
   register: age_key
 
 - name: Writing age decryption key to file
