@@ -1,4 +1,5 @@
 #!/usr/bin/env ruby
+# frozen_string_literal: true
 
 require 'fileutils'
 
@@ -16,17 +17,17 @@ def main
     file_name = Pathname.new(session_dir) + file
 
     next unless File.file?(file_name)
-    next unless is_stale?(file_name)
+    next unless stale?(file_name)
 
     puts "Deleting #{file_name}"
     FileUtils.rm_f file_name
     deleted += 1
   end
 
-  puts 'All sessions are not stale. Nothing Deleted' if deleted == 0
+  puts 'All sessions are not stale. Nothing Deleted' if deleted.zero?
 end
 
-def is_stale?(file_path)
+def stale?(file_path)
   file_stat = File.stat(file_path)
   return true if Time.now - file_stat.atime > MAX_AGE
 
