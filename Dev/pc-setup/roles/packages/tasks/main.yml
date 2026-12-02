@@ -10,8 +10,8 @@
     state: present
 
 - name: Installing lazygit
-  ansible.builtin.command:
-    cmd: "{{ go_path }} install github.com/jesseduffield/lazygit@latest"
+  ansible.builtin.shell:
+    cmd: curl -fsSL https://raw.githubusercontent.com/jesseduffield/lazygit/HEAD/install.sh | sh
 
 - name: Downloading starship installer
   ansible.builtin.get_url:

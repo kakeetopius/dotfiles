@@ -22,7 +22,6 @@ set -xg TERM xterm-256color
 set -xg PAGER "less -RF"
 set -xg PAGER_PATH /usr/bin/less
 set -xg MANPAGER "nvim +Man!"
-set -xg BAT_THEME tokyonight_night
 
 #adding custom scripts folder to path
 set customPaths "$HOME/Dev/bin" "$HOME/go/bin"
@@ -41,11 +40,11 @@ abbr ci "cargo install --path ."
 abbr cg "cman get"
 
 # some key bindings
-bind alt-e nvim
-bind alt-n "nvim ."
-bind alt-w "cman get"
-bind alt-u "sudo dnf update"
-bind alt-o "xdg-open ."
+for mode in default insert
+    bind -M $mode alt-e nvim
+    bind -M $mode alt-n "nvim ."
+    bind -M $mode alt-o "xdg-open ."
+end
 
 # fzf config
 eval "$(fzf --fish)"

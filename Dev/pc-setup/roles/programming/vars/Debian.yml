@@ -3,6 +3,7 @@ packages:
   - git
   - golang
   - libssl-dev
+  - libsqlcipher-dev
   - perl
   - ruby-full
   - ruby-dev

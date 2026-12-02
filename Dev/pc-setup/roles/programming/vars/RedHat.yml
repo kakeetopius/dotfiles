@@ -2,6 +2,7 @@ packages:
   - git
   - golang
   - openssl-devel
+  - sqlcipher-devel
   - perl
   - ruby
   - ruby-devel
