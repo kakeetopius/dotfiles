@@ -75,7 +75,7 @@ eval (starship init fish)
 set -g fish_key_bindings fish_vi_key_bindings
 set -g fish_greeting
 
-# start tmux if not already in a tmux session
-if test -z "$TMUX"
+# start tmux if not already in a tmux session and only if the terminal emulator being used is alacritty
+if test -z "$TMUX" -a "$TERMINAL" = "alacritty"
     tmux new -A -s main
 end
