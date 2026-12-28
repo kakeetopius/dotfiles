@@ -1,0 +1,139 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'erb'
+require 'fileutils'
+require 'optparse'
+
+def main
+  options = parse_args
+  return list_licenses if options[:list]
+
+  license = ARGV.shift&.to_s
+
+  write_license(license, options)
+end
+
+def parse_args
+  options = {
+    force: false,
+    project_dir: '.',
+    project_name: cwd_base,
+    organization: 'Kakeeto Pius',
+    year: Time.now.year,
+    list: false
+  }
+
+  OptionParser.new do |opts|
+    opts.banner = <<~HELP
+      Usage: lice LICENSE [OPTIONS]
+
+      DESCRIPTION:
+        This script is used to generate license files
+
+      COMMANDS:
+        example: An example command
+
+      OPTIONS:
+    HELP
+    opts.on('-f', '--force', 'Replace any existing LICENSE file')
+    opts.on('-d PROJECT_DIR', '--dir PROJECT_DIR', 'Path to the project directory. (Default is cwd)') do |opt|
+      options[:project_dir] = opt
+    end
+    opts.on('-n PROJECT_NAME', '--project-name PROJECT_NAME', 'The name of the project') do |opt|
+      options[:project_name] = opt
+    end
+    opts.on('-o ORGANIZATION', '--org ORGANIZATION', 'The organization name') do |opt|
+      options[:organization] = opt
+    end
+    opts.on('-y YEAR', '--year YEAR', 'The year to use in the license')
+    opts.on('-l', '--list', 'List available licenses.')
+    opts.on('-h', '--help', 'Print this help message') do
+      puts opts
+      exit
+    end
+  end.parse!(into: options)
+
+  options
+end
+
+def write_license(license, options)
+  abort 'No license provided. Use lice --help for more information' if license.nil? || license.empty?
+
+  license_file = Pathname.new(options[:project_dir]).join('LICENSE')
+  abort 'LICENSE file exists. Use --force to overwrite it' if File.exist?(license_file) && !options[:force]
+
+  unless LICENSES.key?(license.downcase.to_sym)
+    abort "Unknown license: '#{license}'. Use lice --list to list available licenses"
+  end
+
+  puts 'Getting LICENSE file......'
+
+  license_url = "https://raw.githubusercontent.com/licenses/license-templates/master/templates/#{license.downcase}.txt"
+
+  license_templ, successfull = fetch(license_url)
+  unless successfull
+    puts 'Could not fetch LICENSE at this moment'
+    return
+  end
+  convert_to_erb!(license_templ)
+
+  tmpl_vars = {
+    organization: options[:organization],
+    year: options[:year],
+    project: options[:project_name]
+  }
+
+  FileUtils.mkdir_p(File.dirname(license_file))
+  File.write(license_file, ERB.new(license_templ).result_with_hash(tmpl_vars))
+end
+
+def list_licenses
+  LICENSES.each do |short, long|
+    puts "#{short.to_s.ljust(16)}#{long}"
+  end
+end
+
+def convert_to_erb!(string)
+  string.gsub!('{{', '<%=')
+  string.gsub!('}}', '%>')
+end
+
+def fetch(uri)
+  out = `curl -fsSL #{uri}`
+  success = $?.success?
+
+  [out, success]
+end
+
+def cwd_base
+  File.basename(File.absolute_path('.'))
+end
+
+LICENSES = {
+  agpl3: 'GNU Affero General Public License v3.0',
+  apache: 'Apache License 2.0',
+  bsd2: 'BSD 2-Clause Simplified License',
+  bsd3: 'BSD 3-Clause New or Revised License',
+  cc0: 'Creative Commons Zero v1.0 Universal',
+  cc_by: 'Creative Commons Attribution 4.0 International',
+  cc_by_nc: 'Creative Commons Attribution-NonCommercial 4.0 International',
+  cc_by_nc_nd: 'Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International',
+  cc_by_nc_sa: 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International',
+  cc_by_nd: 'Creative Commons Attribution-NoDerivatives 4.0 International',
+  cc_by_sa: 'Creative Commons Attribution-ShareAlike 4.0 International',
+  ccdl: 'Creative Commons Developer License',
+  epl: 'Eclipse Public License 2.0',
+  gpl2: 'GNU General Public License v2.0',
+  gpl3: 'GNU General Public License v3.0',
+  isc: 'ISC License',
+  lgpl: 'GNU Lesser General Public License',
+  mit: 'MIT License',
+  mpl: 'Mozilla Public License 2.0',
+  unlicense: 'The Unlicense',
+  wtfpl: 'Do What The F*ck You Want To Public License',
+  x11: 'X11 License',
+  zlib: 'zlib License'
+}.freeze
+
+main

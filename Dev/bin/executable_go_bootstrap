@@ -10,14 +10,14 @@ def main
 
   command = ARGV.shift&.to_s
   project_name = options[:project_name]
-  abort 'No command provided. Use go_bootstrap.rb --help for more information' if command.nil? || command.empty?
+  abort 'No command provided. Use go_bootstrap --help for more information' if command.nil? || command.empty?
   abort 'Provide project name with --project_name or -n.' if project_name.nil? || project_name.empty?
 
   case command
   when 'cli'
     bootstrap_cli_project options
   else
-    abort("Unknown command '#{command}'. Use 'go_bootstrap.rb --help' for more information")
+    abort("Unknown command '#{command}'. Use 'go_bootstrap --help' for more information")
   end
 end
 
@@ -32,7 +32,7 @@ def parse_args
 
   OptionParser.new do |opts|
     opts.banner = <<~HELP
-      Usage: go_bootstrap.rb [OPTIONS]
+      Usage: go_bootstrap [OPTIONS]
 
       DESCRIPTION:
         This script bootstraps a Go project
@@ -69,8 +69,9 @@ def bootstrap_cli_project(options)
     go_init(project_name)
     write_project_files(options)
     write_license(options[:license], project_name)
-    git_init
     go_tidy if options[:tidy]
+    git_init
+    puts "Run 'go mod tidy' to pull project dependencies" unless options[:tidy]
   end
 end
 
@@ -170,7 +171,6 @@ MAIN = <<~GO
   func main() {
   	err := cmd.RootCommand().Execute()
   	if err != nil {
-
   		os.Exit(1)
   	}
   }

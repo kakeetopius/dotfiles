@@ -5,12 +5,17 @@ require 'optparse'
 
 def main
   dst_locations = {
-    movie: 'rpi:/mnt/Drive1/Movies/',
-    serie: 'rpi:/mnt/Drive1/Series/',
-    music: 'rpi:/mnt/Drive1/Music',
-    video: 'rpi:/mnt/Drive1/Videos'
+    movie: '/mnt/Drive1/Movies/',
+    serie: '/mnt/Drive1/Series/',
+    music: '/mnt/Drive1/Music',
+    video: '/mnt/Drive1/Videos'
   }
 
+  options = {
+    path: nil,
+    user: 'dietpi',
+    host: 'rpi'
+  }
   OptionParser.new do |opts|
     opts.banner = <<~BANNER
       Usage: rpi_push.rb [COMMAND] [OPTIONS] ARGS...
@@ -28,20 +33,35 @@ def main
       puts opts.help
       exit
     end
-  end.parse!
+    opts.on('-p PATH', '--path PATH', 'Overwrite where to push the file to.')
+    opts.on('-u USER', '--user USER', 'Overwrite the username')
+    opts.on('-H HOST', '--host HOST', 'Overwrite the host to push to')
+  end.parse!(into: options)
 
-  command = ARGV.shift&.to_sym
-  abort 'No command provided. Use rpi_push.rb --help for more information' if command.nil? || command.empty?
-  abort "Invalid command '#{command}'. Use rpi_push.rb --help for more information" unless dst_locations.key?(command)
-  abort "No #{command}s to push provided" if ARGV.empty?
+  abort 'No files to push provided' if ARGV.empty?
+  dst = ''
+  # if the first argument exists in dst_locations we presume it is a command so not a file
+  # so we use it to set default dst location and remove it from ARGV. (since its not going to be push)
+  command = ARGV[0].to_sym
+  if dst_locations.key?(command)
+    dst = dst_locations[command]
+    ARGV.shift
+  end
+  abort 'No files to push provided' if ARGV.empty?
 
-  dst = dst_locations[command]
+  dst = options[:path] unless options[:path].nil?
 
   ARGV.each do |entity|
     abort "'#{entity}' not found" unless File.exist?(entity)
   end
 
-  system 'rsync', '-avz', '--progress', '--verbose', *ARGV, dst
+  remote = options[:host].to_s
+  remote = "#{options[:user]}@#{remote}" unless options[:user].empty?
+  remote = "#{remote}:#{dst}"
+
+  puts "Pushing to #{remote}"
+
+  system 'rsync', '-avz', '--progress', '--verbose', *ARGV, remote
 end
 
 main

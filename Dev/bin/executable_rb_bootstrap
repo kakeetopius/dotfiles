@@ -1,0 +1,121 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'optparse'
+require 'fileutils'
+require 'erb'
+
+def main
+  options = parse_args
+
+  command = ARGV.shift&.to_s
+  script_name = options[:script_name]
+  abort 'No command provided. Use rb_bootstrap --help for more information' if command.nil? || command.empty?
+  abort 'Provide script name with --script-name or -n.' if script_name.nil? || script_name.empty?
+
+  case command
+  when 'script'
+    bootstrap_ruby_script options
+  else
+    abort("Unknown command '#{command}'. Use 'rb_bootstrap --help' for more information")
+  end
+end
+
+def parse_args
+  options = {
+    script_name: '',
+    overwrite: false
+  }
+
+  OptionParser.new do |opts|
+    opts.banner = <<~HELP
+      Usage: rb_bootstrap [OPTIONS]
+
+      DESCRIPTION:
+        This script bootstraps a Ruby script
+
+      COMMANDS:
+        script: Bootstrap a Ruby script.
+
+      OPTIONS:
+    HELP
+    opts.on('-n NAME', '--script-name NAME', 'The name of the script') do |opt|
+      options[:script_name] = opt
+    end
+    opts.on('-h', '--help', 'Print this help message') do
+      puts opts
+      exit
+    end
+  end.parse!(into: options)
+
+  options
+end
+
+def bootstrap_ruby_script(options)
+  script_name = options[:script_name]
+  tmpl_vars = {
+    script_name: script_name
+  }
+
+  write_templ_file(script_name, SCRIPT, tmpl_vars)
+
+  system 'chmod', '+x', script_name
+end
+
+def write_templ_file(out_file, tmpl, vars)
+  return if File.exist?(out_file)
+
+  FileUtils.mkdir_p(File.dirname(out_file))
+  File.write(out_file, ERB.new(tmpl).result_with_hash(vars))
+end
+
+SCRIPT = <<~RUBY
+  #!/usr/bin/env ruby
+  # frozen_string_literal: true
+
+  require 'optparse'
+
+  def main
+    options = parse_args
+
+    command = ARGV.shift&.to_s
+    abort 'No command provided. Use <%= script_name %> --help for more information' if command.nil? || command.empty?
+
+    case command
+    when 'example'
+      run_example options
+    else
+      abort "Unknown command \'\#{command}\'. Use <%= script_name %> --help for more information"
+    end
+  end
+
+  def run_example(options); end
+
+  def parse_args
+    options = {}
+
+    OptionParser.new do |opts|
+      opts.banner = <<~HELP
+        Usage: <%= script_name %> [OPTIONS]
+
+        DESCRIPTION:
+          Description goes here
+
+        COMMANDS:
+          example: An example command
+
+        OPTIONS:
+      HELP
+      opts.on('-h', '--help', 'Print this help message') do
+        puts opts
+        exit
+      end
+    end.parse!(into: options)
+
+    options
+  end
+
+  main
+RUBY
+
+main
