@@ -62,6 +62,10 @@ def bootstrap_cli_project(name)
 
     puts 'Pulling dependencies.............'
     system 'go', 'mod', 'tidy'
+
+    system 'git', 'init'
+    system 'git', 'add', '.'
+    system 'git', 'commit', '-a', '-m', 'Initial commit by go-bootstrap'
   end
 end
 
@@ -93,6 +97,7 @@ ROOT = <<~ROOT
   func RootCommand() *cobra.Command {
   	rootCmd := new(cobra.Command{
   		Use: "<%= project_name %>",
+		SilenceUsage: true,
   	})
 
   	return rootCmd
