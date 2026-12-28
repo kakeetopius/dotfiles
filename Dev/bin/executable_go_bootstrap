@@ -2,7 +2,6 @@
 # frozen_string_literal: true
 
 require 'erb'
-require 'net/http'
 require 'optparse'
 require 'fileutils'
 
@@ -27,7 +26,8 @@ def parse_args
     project_name: '',
     bin_name: '',
     license: '',
-    overwrite: false
+    overwrite: false,
+    tidy: false
   }
 
   OptionParser.new do |opts|
@@ -45,10 +45,11 @@ def parse_args
     opts.on('-n NAME', '--project-name NAME', 'The name of the project') do |opt|
       options[:project_name] = opt
     end
-    opts.on('-b NAME', '--bin-name NAME', 'The name of the binary') do |opt|
+    opts.on('-b NAME', '--bin-name NAME', 'The name of the binary (Default is the project name)') do |opt|
       options[:bin_name] = opt
     end
     opts.on('-l LICENSE', '--license LICENSE', 'The License to use.')
+    opts.on('--tidy', 'Run go mod tidy to resolve dependencies')
     opts.on('-h', '--help', 'Print this help message') do
       puts opts
       exit
@@ -69,6 +70,7 @@ def bootstrap_cli_project(options)
     write_project_files(options)
     write_license(options[:license], project_name)
     git_init
+    go_tidy if options[:tidy]
   end
 end
 
@@ -111,7 +113,7 @@ def write_license(license, project_name)
   return if license.empty?
   return if File.exist?('LICENSE')
 
-  valid_licenses = %w[agpl3 apache2 bsd2 bsd3 cc0 cc_by cc_by_nc cc_by_nc_nd cc_by_nc_sa cc_by_nd cc_by_sa ccdl epl gpl2
+  valid_licenses = %w[agpl3 apache bsd2 bsd3 cc0 cc_by cc_by_nc cc_by_nc_nd cc_by_nc_sa cc_by_nd cc_by_sa ccdl epl gpl2
                       gpl3 isc lgpl mit mpl unlicense wtfpl x11 zlib]
 
   abort "Unknown license: '#{license}'" unless valid_licenses.include? license.downcase
